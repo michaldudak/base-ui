@@ -9,9 +9,10 @@ import type {
 } from '../../internals/createBaseUIEventDetails';
 import type { REASONS } from '../../internals/reasons';
 import { useBaseUiId } from '../../internals/useBaseUiId';
-import { createListboxItems } from '../items/createItems';
+import { createListboxItems, getListboxItems } from '../items/createItems';
 import type {
   CreateListboxItemsOptions,
+  ListboxGroupedItemCollection,
   ListboxItemCollection,
   ListboxItems,
   ListboxPrimitiveValue,
@@ -54,8 +55,7 @@ export function ListboxRoot<Value, Multiple extends boolean | 'opt-in' | undefin
   // `createItems()`.
   const isReadable = Array.isArray(itemsProp)
     ? typeof itemsProp[0] !== 'object'
-    : typeof itemsProp === 'object' &&
-      typeof (itemsProp as Partial<ListboxItems>).isDisabled === 'function';
+    : getListboxItems(itemsProp) !== undefined;
 
   if (itemsProp != null && !isReadable) {
     throw new Error(
@@ -71,7 +71,7 @@ export function ListboxRoot<Value, Multiple extends boolean | 'opt-in' | undefin
     () =>
       (Array.isArray(itemsProp)
         ? createListboxItems(itemsProp as readonly ListboxPrimitiveValue[], PLAIN_ITEM_OPTIONS)
-        : itemsProp) as unknown as ListboxItems | undefined,
+        : getListboxItems(itemsProp)) as ListboxItems | undefined,
     [itemsProp],
   );
 
@@ -153,6 +153,7 @@ export function ListboxRoot<Value, Multiple extends boolean | 'opt-in' | undefin
 
   useHighlightChangeNotifier<Value>({
     store,
+    items: itemsProp,
     onItemHighlighted,
   });
 
@@ -231,8 +232,8 @@ export interface ListboxRootProps<Value, Multiple extends boolean | 'opt-in' | u
    *
    * With `items`, the highlighted item may not be rendered yet, so scroll it into view. It's
    * reported again when the user presses Space or Enter after it scrolled out of the rendered
-   * items.
-   * `eventDetails.index` is `-1` when no item is highlighted.
+   * items. Scroll to `eventDetails.index`, which counts the label rows of a grouped collection.
+   * It's `-1` when no item is highlighted.
    */
   onItemHighlighted?:
     | ((
@@ -247,10 +248,13 @@ export interface ListboxRootProps<Value, Multiple extends boolean | 'opt-in' | u
    * collection created by `Listbox.createItems()` for objects or groups of items.
    * Pass the same array or collection on every render, since a new one makes every item render again.
    *
-   * @type readonly Value[] | ListboxItemCollection<any, Value>
+   * @type readonly Value[] | ListboxItemCollection<any, Value> | ListboxGroupedItemCollection<any, Value, any>
    */
   items?:
-    readonly (Value & ListboxPrimitiveValue)[] | ListboxItemCollection<any, Value> | undefined;
+    | readonly (Value & ListboxPrimitiveValue)[]
+    | ListboxItemCollection<any, Value>
+    | ListboxGroupedItemCollection<any, Value, any>
+    | undefined;
 }
 
 export interface ListboxRootState {}
@@ -266,7 +270,10 @@ export type ListboxRootHighlightEventDetails = BaseUIHighlightEventDetails<
   ListboxRootHighlightEventReason,
   {
     /**
-     * The index of the highlighted item in the list, or `-1` when no item is highlighted.
+     * The row index of the highlighted item, or `-1` when no item is highlighted. It's the item's
+     * index, except with a collection grouped by `groupBy()`, which counts a label row before each
+     * group, the same as the collection's `length`, `at()` and `indexOf()`. Pass it to a
+     * virtualizer to scroll the highlighted item into view.
      */
     index: number;
   }
