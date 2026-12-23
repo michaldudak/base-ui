@@ -227,7 +227,7 @@ If your application already uses a virtualization library such as [`@tanstack/re
 - Keep the focused item rendered while it's scrolled out of view, so that it keeps focus and assistive technology can still read it.
 - Render the items of a grouped collection inside `<Listbox.Group>`, from the collection's `groups`.
 
-The collection's `length`, `at()` and `indexOf()` count the items in the order of the groups, without their headings, as does the `index` that `onItemHighlighted` reports.
+The collection's `indexOf()` counts the items in the order of the groups, without their headings, as does the `index` that `onItemHighlighted` reports.
 
 import { DemoListboxVirtualizedTanStack } from './demos/virtualized-tanstack';
 

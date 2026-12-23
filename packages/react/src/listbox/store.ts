@@ -93,7 +93,6 @@ function getHighlightedValue(state: State) {
 export const selectors = {
   isActive: (state: State, itemValue: any) => Object.is(state.activeValue, itemValue),
   isHighlighted: (state: State, itemValue: any) => Object.is(getHighlightedValue(state), itemValue),
-
   isSelected: (state: State, itemValue: any) => getSelectedValueSet(state.value).has(itemValue),
 
   /**
@@ -473,8 +472,8 @@ export class ListboxStore extends ReactStore<Readonly<State>, Context, typeof se
             `The <Listbox.Item> with the value ${String(item.value)} is rendered after the one ` +
               `with the value ${String(previous.value)}, but it comes before it in the \`items\` ` +
               'of <Listbox.Root>, so keyboard navigation moves in a different order than the ' +
-              'items appear in. Render the items in the order of the collection: iterate the ' +
-              'collection or its `groups`.',
+              'items appear in. Render the items in the order of the data in `items`, or of ' +
+              'the `groups` of a grouped collection.',
           );
           return;
         }
